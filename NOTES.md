@@ -54,8 +54,21 @@ Findings for the second-GCS risk (brief section 6, Tasks 2 and 10):
   (`rotv-companion`, `remora-v1-gcs`) do not exist on Nemo-base at all; they live only
   on the Pi 5 and the Mac, so Task 0 items 2 and 3 can only run on those machines.
 
+### Task 0 modification (2026-12-18)
+
+The ROS 2 code is developed on the MacBook with pixi (actuators and sensors were tested
+from there); the repo is on GitHub. Task 0 is therefore split: items 2-3 (code inventory)
+run from a GitHub clone on any machine; items 4-5 (mavros version, plugins, `target`
+field) are runtime checks on the deployed companion and are deferred to a Task 2
+precondition. Item 6 (BlueOS endpoints) is already done, live against the Navigator.
+
+Open question to the human: is the Pi 5 still the deployed companion, or is the Mac
+taking that role? The brief's section 5 and the Task 10 failsafe chain assume the Pi 5.
+
 ### Open / blocked
 
-- [ ] Pi 5 power/network — human to check. Then: Task 0 items 2, 3, 4, 5.
+- [ ] GitHub URL(s) for the ROS 2 repo(s) — human to provide, then items 2-3 run here.
+- [ ] Deployed-companion confirmation (Pi 5 vs Mac) — human to answer.
+- [ ] Runtime checks (old items 4-5) — on the deployed companion, before Task 2.
 - [x] git identity — set 2026-12-18 (GitHub noreply address).
 - [x] Fork — pushed 2026-12-18, commit `2d30889fc5` confirmed on `fork/remora-4.5.7`.

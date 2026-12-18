@@ -348,12 +348,21 @@ Order: 0 → 1 → 2. After that, track A (4, 5, 6, 7) and track B (3, 8, 9) can
 
 **Do:**
 
+Task 0 is split in two (amended 2026-12-18): a **code inventory** that can run anywhere the repos can be cloned, and **runtime checks** that must run on the machine that will run mavros in the deployed vehicle. The ROS 2 code is developed on the Mac with pixi; that is fine for the inventory, but the runtime checks are about the deployed environment, not the source.
+
+Code inventory (from a clone of the GitHub repos):
+
 1. In `~/ardupilot`: confirm branch, tag and a clean tree. Report `git status` and `git log -1`.
 2. In `rotv-companion` and `remora-v1-gcs`: list packages, nodes, launch files, message types and tests. Find the RBR node, the ISA500 node, `remora_gcs_bridge`, the W100 protocol notes and scripts.
 3. Find how the GCS sends commands today (the WebSocket contract, `contract/record_schema.md`).
-4. On the Pi 5: `ros2 pkg xml mavros | grep version`, and confirm the plugins `manual_control`, `rc_io`, `distance_sensor`, `sys_status` and `command` are loaded.
-5. Confirm the apt Jazzy `manual_control` plugin fills the `target` field of `MANUAL_CONTROL` with the FCU system id (1). ArduSub silently drops messages whose `target` does not match (section 6). Inspect the plugin source or the wire traffic; do not assume.
+
+Runtime checks (on the deployed companion, before Task 2 at the latest):
+
+4. `ros2 pkg xml mavros | grep version`, and confirm the plugins `manual_control`, `rc_io`, `distance_sensor`, `sys_status` and `command` are loaded. The pixi-resolved mavros on the Mac may differ from the deployed one; check the deployed one.
+5. Confirm the deployed `manual_control` plugin fills the `target` field of `MANUAL_CONTROL` with the FCU system id (1). ArduSub silently drops messages whose `target` does not match (section 6). Inspect the plugin source or the wire traffic; do not assume.
 6. List every MAVLink endpoint BlueOS has configured, and note which ones are GCS-like (Cockpit, QGC). Record what system id each uses. This matters for Tasks 2 and 10 (section 6: a second GCS at sysid 255 masks the failsafes).
+
+Open point: the brief says mavros runs on the Pi 5 from apt. Confirm with the human that the Pi 5 is still the deployed companion. If the Mac takes that role, section 5 and the Task 10 failsafe chain must be rewritten.
 
 **Verification:** a short `NOTES.md` section "What exists" with file paths. List anything in this brief that turned out to be wrong.
 
