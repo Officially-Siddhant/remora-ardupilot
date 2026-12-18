@@ -65,10 +65,26 @@ precondition. Item 6 (BlueOS endpoints) is already done, live against the Naviga
 Open question to the human: is the Pi 5 still the deployed companion, or is the Mac
 taking that role? The brief's section 5 and the Task 10 failsafe chain assume the Pi 5.
 
+### Answers from the human (2026-12-18)
+
+- **The Pi 5 is the deployed companion** and runs mavros. Naming settled: Pi 4 + Navigator
+  = "the autopilot" (ArduSub runs on the Pi 4; the Navigator is a HAT, not a separate FC);
+  Pi 5 = "the companion". The brief's terms stand.
+- **mavros on the Pi 5 is 2.16.0.** Task 0 item 4 (version) answered.
+- **Task 0 item 5 answered from source**, pinned to 2.16.0: `send_cb` in
+  `mavros/src/plugins/manual_control.cpp` sets `msg.target = uas->get_tgt_system()`
+  (default 1; `fcu_url:=udp://:14600@` does not override it) and passes x, y, z, r
+  through raw. Both brief claims hold. Re-confirm on the wire during Task 2 as a formality.
+- **Brief correction (section 5):** the ROS 2 vehicle repo is not named `rotv-companion`.
+  It is `MOBY-Robotics/remora-v1-firmware`, branch `feature/rotv-ros2-bringup`, developed
+  on the Mac with pixi. Actuators and sensors were tested from the Mac.
+
 ### Open / blocked
 
-- [ ] GitHub URL(s) for the ROS 2 repo(s) — human to provide, then items 2-3 run here.
-- [ ] Deployed-companion confirmation (Pi 5 vs Mac) — human to answer.
-- [ ] Runtime checks (old items 4-5) — on the deployed companion, before Task 2.
+- [ ] Clone `remora-v1-firmware` on Nemo-base (human runs the commands), then Task 0
+      items 2-3: full code inventory.
+- [ ] Remaining Pi 5 runtime checks before Task 2: confirm the mavros plugin set actually
+      loaded (denylist in the launch config can exclude `manual_control`), via
+      `systemctl cat rotv-mavros.service` and `ros2 topic list` while it runs.
 - [x] git identity — set 2026-12-18 (GitHub noreply address).
 - [x] Fork — pushed 2026-12-18, commit `2d30889fc5` confirmed on `fork/remora-4.5.7`.
