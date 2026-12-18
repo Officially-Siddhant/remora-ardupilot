@@ -5,8 +5,10 @@
 ### Firmware repo (this machine, Nemo-base)
 
 - Branch `remora-4.5.7`, exactly at tag `ArduSub-4.5.7`, commit `30257f0118`.
-- Tree clean except `REMORA_ARDUSUB.md` (staged, commit blocked: no git user.name/email configured on this machine).
-- No fork remote yet; `origin` is upstream `ArduPilot/ardupilot`. Waiting on fork URL from the human.
+- Fork wired up: remote `fork` = `git@github.com:Officially-Siddhant/remora-ardupilot.git`,
+  branch `remora-4.5.7` pushed and tracking (`origin` stays upstream `ArduPilot/ardupilot`, never push there).
+- Repo-local git identity: `Officially-Siddhant <Officially-Siddhant@users.noreply.github.com>`.
+- SSH key `~/.ssh/id_ed25519` generated on Nemo-base 2026-12-18 and registered with GitHub.
 - The Task 1 frame edit is NOT in this tree. Section 7 of the brief says it was handed to the human; it was never committed here.
 
 ### Network (from Nemo-base, via USB Ethernet `enxb8208e3c5750`, 10.0.5.50/24)
@@ -55,5 +57,5 @@ Findings for the second-GCS risk (brief section 6, Tasks 2 and 10):
 ### Open / blocked
 
 - [ ] Pi 5 power/network — human to check. Then: Task 0 items 2, 3, 4, 5.
-- [ ] git user.name and user.email for this repo — human to provide.
-- [ ] Fork URL (or permission to install `gh`) — human to provide.
+- [x] git identity — set 2026-12-18 (GitHub noreply address).
+- [x] Fork — pushed 2026-12-18, commit `2d30889fc5` confirmed on `fork/remora-4.5.7`.
