@@ -1,5 +1,19 @@
 # REMORA work notes
 
+## Observed: transient GCS-heartbeat dropouts (2026-12-19)
+
+- mavros 2.16.0 sends HEARTBEAT at 1 Hz by default (verified in source), and the
+  Navigator's router receives it at a steady 1.0003 Hz (mavlink2rest counter).
+- Nevertheless ArduSub logged "MYGCS: 255, heartbeat lost" at ~14:46 and 15:48 EST,
+  each preceded by mavros re-requesting VER/home position (its reconnect ritual):
+  a multi-second stall, both directions, roughly hourly. Cause unknown; the steady
+  router counter points at the router↔ArduSub hop or a Pi-side stall.
+- Sign test is immune in practice (MANUAL_CONTROL at 20 Hz refreshes the GCS timer,
+  ArduSub/GCS_Mavlink.cpp:615); worst case is a safe bench disarm (FS_GCS_ENABLE
+  default 2 = disarm, timeout 2500 ms).
+- [ ] Task 10: count these events (`journalctl -u rotv-mavros | grep "heartbeat lost"`),
+      find the cause before water ops. An armed 2.5 s stall at depth = unexpected disarm.
+
 ## Task 2 state (2026-12-19)
 
 - Sign test written: `test/ardusub/task2_sign_test.py` in `remora-v1-firmware`
