@@ -1,5 +1,21 @@
 # REMORA work notes
 
+## Task 2 state (2026-12-19)
+
+- Sign test written: `test/ardusub/task2_sign_test.py` in `remora-v1-firmware`
+  (+ README with preconditions and expected table). Pushed by the human as `3e4abcd`
+  on `feature/rotv-ros2-bringup`. Awaiting live run on the Pi 5.
+- Task 0 inventory additions seen while syncing that repo:
+  - `rotv-companion/src/remora_rotv_bringup/.../w100_thruster_node.py` EXISTS, with
+    failure-path tests (`test_w100_thruster_failures.py`, 257 lines) and a spec
+    (`w100_thruster_ros2_spec.md`). Task 8 is partly built already: the remaining work
+    is wiring it to `/mavros/rc/out` + arming state, not writing a node from scratch.
+  - `depth.py` in the same package (RBR/TEOS-10 work, relevant to Task 6 companion side).
+  - W100 bench README confirms the driver HAS a command timeout: `ST` (set to 500 ms on
+    the bench) stops the motor when speed commands stop; keepalive re-send every 200 ms.
+    Brief open question 4: answered YES (one live kill-test still listed in their
+    next-steps). Max-rpm data: no ceiling to 1200 rpm at 48 V; 2000 rpm software clamp.
+
 ## Task 1: Custom frame — DONE, verified on hardware (2026-12-19)
 
 - Frame committed as `5a90d87d73`, pushed to fork. Binary 2.3 MB (dynamically linked,
