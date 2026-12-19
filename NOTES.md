@@ -20,6 +20,10 @@
   exact). Yaw: ch3 only, above 1500 for nose-starboard. Neutrals exact, ch4-8 silent.
 - Convention for the bridge CONFIRMED on the mixer side: ch1/ch2 below 1500 = thrust up;
   ch3 above 1500 = stern to port. Physical direction check happens with the bridge (Task 8).
+- Human's working assumption "W100 negative RPM = positive thrust" is NOT in the bench
+  log (which records only that negative VC reverses rotation, not thrust direction).
+  Recorded as UNVERIFIED in test/ardusub/README.md convention table; Task 8 in-air check
+  must confirm the sign per mounted thruster (T1/T2 handedness may differ, open q. 3).
 - Remaining for Task 2: STABILIZE hand-tilt test (`--hold`).
 - ROOT CAUSE of the day's failures: a ZOMBIE ArduSub process (second instance surviving
   firmware uploads). Symptoms: 2.83 Hz vehicle heartbeat, interleaved armed/disarmed
