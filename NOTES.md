@@ -25,6 +25,12 @@
   Recorded as UNVERIFIED in test/ardusub/README.md convention table; Task 8 in-air check
   must confirm the sign per mounted thruster (T1/T2 handedness may differ, open q. 3).
 - Remaining for Task 2: STABILIZE hand-tilt test (`--hold`).
+- NAVIGATOR MOUNTING (permanent, confirmed by human 2026-12-19): board rolled 90°
+  starboard-side-down relative to the vehicle; no yaw, no pitch rotation. AHRS read
+  roll +88.4 / pitch +0.55 with the vehicle level. Fix: AHRS_ORIENTATION = 16 (Roll90),
+  reboot, verify ~0/0 (if roll reads −90/180 instead, use 20 = Roll270). Then redo the
+  accel LEVEL calibration in the new frame; compass cal still pending (Task 5).
+  AHRS_ORIENTATION = 16 added to the Task 11 must-pin list.
 - ROOT CAUSE of the day's failures: a ZOMBIE ArduSub process (second instance surviving
   firmware uploads). Symptoms: 2.83 Hz vehicle heartbeat, interleaved armed/disarmed
   SERVO_OUTPUT_RAW, doubled 30 s GCS-failsafe warnings (799/day), arm-then-instant-disarm,

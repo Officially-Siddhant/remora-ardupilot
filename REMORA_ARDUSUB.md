@@ -598,6 +598,7 @@ Do not write an ISA500 `AP_ExternalAHRS` driver unless the human asks. It is a l
 
 | Parameter | Value | Why |
 |---|---|---|
+| `AHRS_ORIENTATION` | 16 (Roll90) | The Navigator is permanently mounted rolled 90° starboard-side-down in the vehicle (confirmed 2026-12-19) |
 | At least one `BTNn_FUNCTION` | 4 (disarm) | Pre-arm refuses to arm without a disarm or arm_toggle button |
 | `MOT_BAT_CURR_MAX` | 0 | Nonzero silently scales all mixer outputs, breaking the bridge's thrust-curve assumptions |
 | `MOT_PWM_MIN`, `MOT_PWM_MAX` | 1100, 1900 | The bridge mapping hardcodes these endpoints |
