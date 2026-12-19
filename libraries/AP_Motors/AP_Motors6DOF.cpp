@@ -176,8 +176,13 @@ void AP_Motors6DOF::setup_motors(motor_frame_class frame_class, motor_frame_type
         break;
 
     case SUB_FRAME_CUSTOM:
-        // Put your custom motor setup here
-        //break;
+        // REMORA ROTV: 3-DOF towed vehicle. T1/T2 vertical (heave + pitch), T3 lateral (yaw).
+        // Signs copied from the vertical thrusters of SUB_FRAME_VECTORED_6DOF; confirmed on the bench per Task 2.
+        _frame_class_string = "REMORA";
+        add_motor_raw_6dof(AP_MOTORS_MOT_1,     0,              -1.0f,          0,              -1.0f,              0,                  0,              1); // T1 fore, vertical
+        add_motor_raw_6dof(AP_MOTORS_MOT_2,     0,              1.0f,           0,              -1.0f,              0,                  0,              2); // T2 rear, vertical
+        add_motor_raw_6dof(AP_MOTORS_MOT_3,     0,              0,              1.0f,           0,                  0,                  0,              3); // T3 rear, lateral
+        break;
 
     case SUB_FRAME_SIMPLEROV_3:
         _frame_class_string = "SIMPLEROV_3";
