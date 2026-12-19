@@ -22,9 +22,15 @@
 - Runner: remora-v1-firmware test/sitl/sitl_runner.py (pymavlink, venv, CSV+PNG per run).
 - RESULTS (generic hydrodynamics caveat applies; ratios transferable, absolutes not):
   - ALT_HOLD: depth band 0.17-0.19 m, |pitch| <= 0.4 deg, steps recover. PASS.
-  - ALT_HOLD + SIM_BARO_DELAY 500 (worst-case 2 Hz RBR emulation): band 0.55-0.88 m,
-    stable. ~4x softer, still usable -> Task 6 proceeds; open q.8 (faster RBR) is
-    nice-to-have, not blocker.
+  - ALT_HOLD + SIM_BARO_DELAY 500 at 10 m: band 0.55-0.88 m, stable (~4x softer).
+  - REALISTIC 1.5 m PROFILE (human spec: surface start, accept 1.25-1.75 m, 60 s hold,
+    profile-view PNGs with band shading in test/sitl/results/):
+    full-rate 1.35-1.56 PASS | delay 250 (2 Hz avg-equiv) 1.35-1.66 PASS |
+    delay 500 (2 Hz worst-case) DIVERGED into the surface zone and departed.
+    Real 2 Hz sits between the last two. Consequences: pool ALT_HOLD engage >= 2-3 m;
+    open q.8 (RBR faster than 2 Hz) PROMOTED for shallow work; consider softer
+    PSC_VELZ/POSZ for pool configs. Depth itself is stability margin (10 m case only
+    wobbled). Task 6 still proceeds as designed for at-depth ops.
   - SURFTRAK: locked 11.95 m, tracked 5 m ramp + 2 m step, max error 0.24 m. PASS.
 - Runner lesson: rangefinder staleness is judged in SIM time; wall-clock DISTANCE_SENSOR
   injection must scale with --speedup (fixed).
