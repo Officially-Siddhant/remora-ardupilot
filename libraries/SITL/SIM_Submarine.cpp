@@ -34,6 +34,18 @@ static Thruster vectored_thrusters[] =
 };
 
 
+// REMORA ROTV: towed 3-thruster vehicle. T1 fore vertical, T2 rear vertical,
+// T3 rear lateral. Factors mirror the SUB_FRAME_CUSTOM mixer table, except T3
+// also carries its physical lateral force (-1: stern pushed to port on positive
+// yaw output), so the sim reproduces yaw-induced drift that the mixer cannot cancel.
+// The tow force from the clump weight is NOT modelled.
+static Thruster remora_thrusters[] =
+{      //       Motor #     Roll Factor     Pitch Factor    Yaw Factor      Throttle Factor     Forward Factor      Lateral Factor
+       Thruster(0,          0,              -1.0f,          0,              -1.0f,              0,                  0),
+       Thruster(1,          0,              1.0f,           0,              -1.0f,              0,                  0),
+       Thruster(2,          0,              0,              1.0f,           0,                  0,                  -1.0f)
+};
+
 static Thruster vectored_6dof_thrusters[] =
 {
        //       Motor #     Roll Factor     Pitch Factor    Yaw Factor      Throttle Factor     Forward Factor      Lateral Factor
@@ -61,6 +73,9 @@ Submarine::Submarine(const char *frame_str) :
     if (strstr(frame_str, "vectored_6dof")) {
         thrusters = vectored_6dof_thrusters;
         n_thrusters = 8;
+    } else if (strstr(frame_str, "remora")) {
+        thrusters = remora_thrusters;
+        n_thrusters = 3;
     }
     lock_step_scheduled = true;
 }
