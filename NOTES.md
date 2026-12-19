@@ -24,7 +24,11 @@
   log (which records only that negative VC reverses rotation, not thrust direction).
   Recorded as UNVERIFIED in test/ardusub/README.md convention table; Task 8 in-air check
   must confirm the sign per mounted thruster (T1/T2 handedness may differ, open q. 3).
-- Remaining for Task 2: STABILIZE hand-tilt test (`--hold`).
+- STABILIZE tilt test PASSED 2026-12-19 (run_20261219_170752.csv): nose up -> ch1 1612 /
+  ch2 1387, correct nose-down split. Task 2 bench portion COMPLETE. Residual +-5-9% output
+  at level = integrator vs uncalibrated level + open-loop bench; redo level cal. Ctrl-C
+  disarm bug in --hold fixed (rclpy SIGINT handler); pilot-input failsafe covered the gap
+  and disarmed the vehicle itself. Physical thrust-direction check moves to Task 8.
 - NAVIGATOR MOUNTING (permanent, confirmed by human 2026-12-19): board rolled 90°
   starboard-side-down relative to the vehicle; no yaw, no pitch rotation. AHRS read
   roll +88.4 / pitch +0.55 with the vehicle level. Fix: AHRS_ORIENTATION = 16 (Roll90),
