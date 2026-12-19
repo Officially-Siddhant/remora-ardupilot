@@ -14,6 +14,22 @@
 - [ ] Task 10: count these events (`journalctl -u rotv-mavros | grep "heartbeat lost"`),
       find the cause before water ops. An armed 2.5 s stall at depth = unexpected disarm.
 
+## Task 2: MANUAL-mode sign test PASSED (2026-12-19, run_20261219_162637.csv)
+
+- Heave: ch1=ch2, below 1500 for up, ±100 counts at half stick (gain 0.5 stock, formula
+  exact). Yaw: ch3 only, above 1500 for nose-starboard. Neutrals exact, ch4-8 silent.
+- Convention for the bridge CONFIRMED on the mixer side: ch1/ch2 below 1500 = thrust up;
+  ch3 above 1500 = stern to port. Physical direction check happens with the bridge (Task 8).
+- Remaining for Task 2: STABILIZE hand-tilt test (`--hold`).
+- ROOT CAUSE of the day's failures: a ZOMBIE ArduSub process (second instance surviving
+  firmware uploads). Symptoms: 2.83 Hz vehicle heartbeat, interleaved armed/disarmed
+  SERVO_OUTPUT_RAW, doubled 30 s GCS-failsafe warnings (799/day), arm-then-instant-disarm,
+  /mavros/state flapping. Fixed by full Navigator reboot. The 2 Hz "heartbeat lost" saga
+  is gone post-reboot. CHECKLIST ITEM: after any firmware upload, verify heartbeat 1/1 is
+  1 Hz (mavlink2rest) before trusting MAVLink data or running tests.
+- "System 2" on the MAVLink network = BlueOS log-streaming service (REMOTE_LOG_BLOCK_STATUS
+  at 1 Hz). Harmless.
+
 ## Task 2 state (2026-12-19)
 
 - Sign test written: `test/ardusub/task2_sign_test.py` in `remora-v1-firmware`
