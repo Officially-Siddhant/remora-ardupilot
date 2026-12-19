@@ -14,6 +14,23 @@
 - [ ] Task 10: count these events (`journalctl -u rotv-mavros | grep "heartbeat lost"`),
       find the cause before water ops. An armed 2.5 s stall at depth = unexpected disarm.
 
+## Task 3: SITL model and hold-mode tests — core DONE (2026-12-19)
+
+- REMORA SITL model committed `1d520f7868` (SIM_Submarine thruster set incl. physical
+  yaw-drift on T3; SITL_cmdline entry; vehicleinfo `remora` frame whose sub-remora.parm
+  pins FRAME_CONFIG 7 — physics and mixer cannot be selected inconsistently).
+- Runner: remora-v1-firmware test/sitl/sitl_runner.py (pymavlink, venv, CSV+PNG per run).
+- RESULTS (generic hydrodynamics caveat applies; ratios transferable, absolutes not):
+  - ALT_HOLD: depth band 0.17-0.19 m, |pitch| <= 0.4 deg, steps recover. PASS.
+  - ALT_HOLD + SIM_BARO_DELAY 500 (worst-case 2 Hz RBR emulation): band 0.55-0.88 m,
+    stable. ~4x softer, still usable -> Task 6 proceeds; open q.8 (faster RBR) is
+    nice-to-have, not blocker.
+  - SURFTRAK: locked 11.95 m, tracked 5 m ramp + 2 m step, max error 0.24 m. PASS.
+- Runner lesson: rangefinder staleness is judged in SIM time; wall-clock DISTANCE_SENSOR
+  injection must scale with --speedup (fixed).
+- Optional follow-ups when relevant: range dropout/delay sweeps (ardusub_surftrak-style),
+  2 Hz range injection, lever-arm asymmetry once distances known.
+
 ## Task 2: MANUAL-mode sign test PASSED (2026-12-19, run_20261219_162637.csv)
 
 - Heave: ch1=ch2, below 1500 for up, ±100 counts at half stick (gain 0.5 stock, formula
