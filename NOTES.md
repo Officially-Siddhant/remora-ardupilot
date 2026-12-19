@@ -1,5 +1,18 @@
 # REMORA work notes
 
+## Task 1: Custom frame — DONE, verified on hardware (2026-12-19)
+
+- Frame committed as `5a90d87d73`, pushed to fork. Binary 2.3 MB (dynamically linked,
+  normal for this pipeline), md5 `e745db029e`, saved as `~/ardusub-remora-5a90d87d73`.
+- Human verified on the Navigator: heartbeat returns, version 4.5.7, `FRAME_CONFIG = 7`
+  survives restart, servos 1-3 at 1500 while disarmed.
+- BlueOS vehicle setup page shows no 3D model: expected for a custom frame, cosmetic only.
+- Still to check: `SERVO4_FUNCTION`+ for leftover Motor4..6 from the stock frame (cleanup,
+  not a blocker).
+- Throttle factors assume equal T1/T2 lever arms; refine when distances arrive (open q. 2).
+
+Next: Task 2 (sign test) — needs the Pi 5 up, since stick input goes through mavros.
+
 ## Task 0: What exists (2026-12-18)
 
 ### Firmware repo (this machine, Nemo-base)
