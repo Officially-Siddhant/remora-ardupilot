@@ -184,3 +184,26 @@ taking that role? The brief's section 5 and the Task 10 failsafe chain assume th
       `systemctl cat rotv-mavros.service` and `ros2 topic list` while it runs.
 - [x] git identity — set 2026-12-18 (GitHub noreply address).
 - [x] Fork — pushed 2026-12-18, commit `2d30889fc5` confirmed on `fork/remora-4.5.7`.
+
+## 2026-12-21 — Depth-rate decision: republishing rejected, EK3_HGT_DELAY adopted
+
+Question raised: since the RBR feeds the RPi5 first, could the companion republish the
+latest 2 Hz depth sample at 10 Hz so the controller "sees" a full-rate feed?
+
+**Rejected, with source evidence.** The depth consumer is not a 10 Hz sample-and-hold on
+the barometer: baro goes into EKF3, which fuses it with the IMU at the measurement's
+timestamp, and AC_PosControl reads the EKF's continuous height/velocity estimate
+(AC_PosControl.cpp:965-975). Between real samples the EKF already propagates on the IMU,
+so duplicates add no information; worse, each duplicate is fused as a fresh independent
+measurement, overweighting stale data exactly when it is most wrong, and the duplicate
+stream hides real sensor dropouts from the health/failsafe layer.
+
+**Adopted instead:** `EK3_HGT_DELAY` (AP_NavEKF3.cpp:233, default 60 ms) — tell the EKF
+the height measurement's true latency so it fuses each sample at the right point in its
+state history. This is the principled fix for a slow, laggy depth source. Written into
+the brief: Task 6 design rule 7 (push each sample once, honest timing, never republish),
+Task 11 must-pin row for EK3_HGT_DELAY, Task 12 pool card (engage ALT_HOLD at ≥2-3 m),
+open question 8 promoted (faster RBR rate + measured sensor latency).
+
+SITL A/B study of EK3_HGT_DELAY compensation: runner grew `--ekf-hgt-delay-ms`; results
+to be recorded in remora-v1-firmware/test/sitl/REPORT.md.

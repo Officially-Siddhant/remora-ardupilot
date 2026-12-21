@@ -489,6 +489,11 @@ Do not write an ISA500 `AP_ExternalAHRS` driver unless the human asks. It is a l
 4. Uses a **fixed surface pressure**, so an ArduSub restart at depth does not zero the depth. See the scope warning above for where this actually lives.
 5. Enabled by a parameter or a build define, so the stock behaviour is unchanged when it is off.
 6. No change to precision-critical maths without checking float resolution at 6×10⁷ Pa.
+7. **Push each RBR sample once, when it arrives, with honest timing — never republish or
+   upsample stale samples** (duplicates make the EKF overweight stale data and mask real
+   dropouts; decided 2026-12-21). Latency is handled where it belongs: set `EK3_HGT_DELAY`
+   to the sensor's true latency (~250 ms mean for 2 Hz; value confirmed by the SITL
+   compensation study in `remora-v1-firmware/test/sitl/`).
 
 **Companion side:** a node that forwards the RBR pressure at the sensor's rate.
 
@@ -604,6 +609,7 @@ Do not write an ISA500 `AP_ExternalAHRS` driver unless the human asks. It is a l
 | `MOT_PWM_MIN`, `MOT_PWM_MAX` | 1100, 1900 | The bridge mapping hardcodes these endpoints |
 | `SERVO4_FUNCTION` and above | 0 | Clear leftovers from the stock 6-motor frame (Task 1) |
 | `ATC_RAT_RLL_P/I/D` | consider 0 | Roll is uncontrollable; zeroing keeps the saturated integrator out of the logs |
+| `EK3_HGT_DELAY` | ≈ RBR latency (ms); value from the SITL study in `remora-v1-firmware/test/sitl/REPORT.md` | Tells the EKF the depth measurement's true age so it fuses it at the right point in the state history (Task 6 design rule 7) |
 
 **Verification:** load onto a Navigator with default parameters, restart, diff shows no differences. Known wrinkle: 4.5.7's boot-time auto-fixers may rewrite `SERVOn_FUNCTION` for leak and relay pins between boots (section 6). If the diff trips only on those, record it as expected rather than chasing it.
 
@@ -615,7 +621,7 @@ Do not write an ISA500 `AP_ExternalAHRS` driver unless the human asks. It is a l
 
 1. `MANUAL`: heave and yaw directions, low gain.
 2. `STABILIZE`: pitch levels, heading holds. If the vehicle flips or oscillates here but behaved in `MANUAL`, suspect the matrix signs, not the thruster direction settings.
-3. `ALT_HOLD`: hold, step up and down with the stick.
+3. `ALT_HOLD`: hold, step up and down with the stick. **Engage at ≥ 2–3 m depth, not near the surface**: the SITL study (2026-12-19) showed that with ≥ 500 ms of uncompensated depth lag, a shallow hold can be captured by the surface zone and diverge; depth margin is the cheap mitigation.
 4. `SURFTRAK`: hold over a flat floor, then over a step.
 5. Tuning for SURFTRAK: the mode's author suggests keeping `KPv = 0.5 × (PSC_JERK_Z × 100) / PILOT_ACCEL_Z` below 1.0, about 0.8.
 
@@ -632,7 +638,7 @@ Do not write an ISA500 `AP_ExternalAHRS` driver unless the human asks. It is a l
 5. Was the forum question posted, and are there replies?
 6. Stale-input policy in the hold modes (Task 10).
 7. Should a heading hold fight the umbilical? With the yaw stick centred, `ALT_HOLD` holds a compass heading using T3.
-8. Can the RBR output faster than 2 Hz?
+8. Can the RBR output faster than 2 Hz? **Promoted 2026-12-21:** the SITL study showed 2 Hz with latency compensation is workable but ≥ 500 ms uncompensated lag diverges shallow; a faster native rate buys real margin, and republishing stale samples is not an acceptable substitute (Task 6 design rule 7). Also pin down the sensor's actual measurement latency — `EK3_HGT_DELAY` needs it.
 
 ## 11. References
 
