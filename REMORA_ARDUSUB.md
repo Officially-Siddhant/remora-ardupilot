@@ -442,6 +442,19 @@ At the default pilot gain (0.5) and `JS_THR_GAIN` (1.0), a full stick reaches ro
 
 ### Task 4: Range feed to ArduSub (track A)
 
+**Status (2026-12-21):** companion side done and bench-verified against SITL with the
+real mavros 2.16.0 plugin chain (NOTES.md, Task 4 section). Configuration only — the
+mavros `distance_sensor` plugin in subscriber mode, no relay node, no firmware change:
+`remora-v1-firmware/rotv-companion/src/remora_rotv_bringup/config/mavros_distance_sensor.yaml`
+plus `publish_inf_on_no_return: false` in `isa500.yaml` (the plugin has no +inf guard;
+a no-return ping must publish nothing). Deployment steps, vehicle parameters and the
+T2 procedure: `remora-v1-firmware/docs/ardusub_rangefinder.md`. Remaining: deploy on
+the Pi (service change + first aarch64 build), T2 with the real sensor, mount check.
+Amendments to the text below: rate is the sensor's native 5 Hz (proven; ≥ 5 Hz holds —
+10 Hz would need the sensor's max_range cut, see the doc); `RNGFND1_MAX_CM` is 12000
+(ISA500 is a 0.1–120 m, 500 kHz altimeter — not 500 m); signal_quality stays 0 by the
+plugin's design.
+
 **Objective:** ArduSub has a healthy rangefinder from the ISA500.
 
 **Do:** from the ISA500 node's range topic, send `DISTANCE_SENSOR` through mavros (the `distance_sensor` plugin in mavros-extras, or the existing forward in `remora_gcs_bridge`; pick one and remove the other). Orientation 25, units centimetres, rate 10 Hz, never slower than 5 Hz. Send `signal_quality = 0` unless a real quality on a 1..100 scale is available.

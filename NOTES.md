@@ -247,3 +247,138 @@ Run on both 500 ms runs (results/ekf_panel_500ms.png):
   moving less; the mechanism evidence is the shape of the uncompensated belief trace.
 - The ~0.1 m steady-state shallow offset from experiment 1 is real (visible in
   truth), not an estimation artifact. Separate look later.
+
+## 2026-12-21 — Task 4: ISA500 rangefinder → ArduSub (steps 1-3 + T1 bench, companion side done)
+
+Brief: TASK4_RANGEFINDER.md. Repo edits in remora-v1-firmware (left uncommitted —
+the human commits that repo). Bench artifacts in the session scratchpad only;
+results recorded here.
+
+### Step 2 answers (file:line citations, remora-v1-firmware unless noted)
+
+1. **Transport:** serial-over-TCP through the ISA500's own Waveshare/ZLAN serial
+   server at 192.168.1.204:4196, raw TCP, serial side 115200 8N1
+   (`rotv-companion/src/remora_rotv_bringup/config/rotv_sensor_config.yaml:25-31`);
+   an FTDI USB-serial path exists for the bench (`:27`). Matches `docs/network.md:66`
+   ("verified"). `docs/connections.md:137` said `10.0.5.514` — not a valid IPv4
+   address; a typo for 192.168.1.204. **Fixed in connections.md** (2 places).
+   The node resolves the transport in `isa500_altimeter_node.cpp:187-213`; TCP
+   needs the islSdk EINPROGRESS fix the package already compiles in
+   (`islsdk_tcp_client_bug.md`, `CMakeLists.txt:40-50`).
+2. **Rate:** `rates_ms.ping: 200` → 5 Hz (`config/isa500.yaml:9`), measured 5.00 Hz
+   on the 2026-11-09 bench over both FTDI and ZLAN (`README_isa500.md:227,236`,
+   gaps 183-207 ms). Configurable (parameter + `~/set_sensor_rates` service,
+   `isa500_altimeter_node.cpp:1050-1071`).
+3. **Range message:** metres; `frame_id` `isa500_link`; `min_range`/`max_range`
+   from the sensor's own settings (0.1 / 120 m) (`isa500_altimeter_node.cpp:718-727`).
+   No return → `range = +inf` (`:724-726`), gated by `publish_inf_on_no_return`
+   (`:717`). **ISA500 is a 0.1-120 m, 500 kHz altimeter** (datasheet Rev 3.3 facts
+   recorded in `rotv-companion/isa500_node_todo.md:24`); the Task 4 brief's
+   "500 m-class" misreads the model number — 500 is kHz, not metres.
+4. **QoS:** reliable, depth 10, volatile (`isa500_altimeter_node.cpp:222-224`,
+   `qos_reliable: true` in `isa500.yaml:7`). mavros's subscriber uses
+   best-effort SensorDataQoS — compatible (reliable pub ≥ best-effort sub);
+   confirmed live on the bench (subscription matched, data flowed).
+5. **Health/validity:** per-echo `correlation` and `signal_energy` ride on
+   `altimeter/echoes` (`Isa500Echo.msg`); diagnostics WARN below thresholds
+   (`isa500_altimeter_node.cpp:899-915`) but **nothing gates publishing** —
+   the only gate is has-return (`:687,717`). No mapping to MAVLink
+   `signal_quality` exists; the mavros plugin hardcodes 0 ("unknown"), which
+   ArduSub accepts, so nothing is needed.
+6. **Build/run status:** macOS-only until today (`README_isa500.md:187-188`).
+   `pixi.toml` platforms are osx-arm64 + linux-aarch64 only — the x86 build
+   machine isn't covered, so built via a scratch pixi env (linux-64, robostack
+   Jazzy) against the repo sources: **first Linux build, clean on the first
+   attempt** (remora_msgs 28 s, remora_rotv_bringup 38 s, no warnings). The
+   `if(APPLE)` guards isolate the mac-only serial code correctly
+   (`CMakeLists.txt:31-34`). Pi 5 (aarch64) build still pending — needs the Pi.
+   The node IS in the bringup launch (`remora_rotv_bringup.launch.py:40-43`,
+   unconditional include of `isa500.launch.py`).
+7. **Author's TODOs:** `isa500_node_todo.md` is the original spec; its §7
+   follow-ups: ZLAN/TCP transport (done since), SoS correction service, echogram
+   GCS widget (neither blocks Task 4), and **retire the Pi's MQTT startup app**
+   — that one matters: it holds the sensor's port; systemd unit name still
+   unknown (`README_isa500.md:189-191`). README "to verify on the bench" items
+   (echogram scale, heading offset, IMU timing) don't touch the range path.
+
+### Exists / Missing
+
+**Exists:** the driver node with `altimeter/range` at a proven steady 5 Hz over
+the vehicle transport; a no-return policy switch (`publish_inf_on_no_return`);
+mavros 2.16.0 ships the `distance_sensor` plugin with subscriber mode, not
+denylisted by stock `apm_pluginlists.yaml` (robostack's mavros is exactly 2.16.0
+— same as the Pi's apt version); ArduSub side proven by SITL experiment 2;
+bringup already launches the node.
+
+**Missing (now built/documented):** only the mavros link and parameters —
+**route 1 (configuration only) works; no relay node needed.** Delivered:
+- `rotv-companion/src/remora_rotv_bringup/config/mavros_distance_sensor.yaml`:
+  one subscriber entry keyed by the absolute topic name
+  `/remora/rotv/altimeter/range` (id 1, PITCH_270, covariance 1 to skip the
+  plugin's unit-broken variance estimator). No remap, no new node.
+- `isa500.yaml`: `publish_inf_on_no_return` → **false**. Justification: mavros's
+  `range_cb` (`distance_sensor.cpp:463-499`, tag 2.16.0) has no finite-value
+  guard; +inf goes through an undefined float→int cast. Observed on the bench
+  (x86-64): +inf → `current_distance = 0` cm at the FCU — a hard zero that only
+  `RNGFND1_MIN_CM` stops from reading as a 0 m bottom. Suppressing the message
+  is the honest alternative: no return → nothing sent → ArduSub's 500 ms
+  timeout → unhealthy.
+- `docs/ardusub_rangefinder.md`: chain, deployment steps for the rotv-mavros
+  service, vehicle parameters, T2 procedure.
+- `docs/connections.md` IP typo fixed; `README_isa500.md` cross-reference added.
+
+### T1 bench results (2026-12-21, build machine; SITL stands in for the FCU)
+
+Chain under test: synthetic `sensor_msgs/Range` (reliable QoS, 5 Hz, 8.0 ± 0.5 m
+sine) → real mavros 2.16.0 `distance_sensor` plugin (config above, loaded via
+`node.launch` + stock apm pluginlists) → ArduSub SITL (`--model remora`,
+sub-remora.parm + RNGFND1_TYPE 10 / ORIENT 25 / MIN_CM 10 / MAX_CM 12000);
+observer on SITL's second MAVLink port.
+
+- Node against nothing (TCP to a dead port): discovery retries every 2 s, clear
+  error after `discovery_timeout_s`, configure fails, process stays alive in
+  `unconfigured` for the launch file to retry — no crash loop. PASS.
+- Plugin subscribed as `/mavros/distance_sensor` (BEST_EFFORT) to the absolute
+  topic — the absolute-key trick works. `DISTANCE_SENSOR` at the FCU carried
+  min 10 / max 12000 cm, orientation 25, signal_quality 0. PASS.
+- ArduSub `RANGEFINDER` tracked 7.50-8.49 m against the 8.0 ± 0.5 m input for
+  the whole 25 s window; params confirmed live (RNGFND1_* as above). PASS.
+- Dropout: killed the publisher; FCU rangefinder read 0 (NoData) within ≤ 0.5 s
+  (driver timeout), first zero observed 0.10 s after the last tracked report.
+  Recovery after restart ≈ 0.5-0.6 s ≈ 3 readings at 5 Hz, as predicted. PASS.
+- Abuse test: published +inf → FCU saw `current_distance = 0` cm (the UB cast),
+  confirming the publish_inf_on_no_return decision. (On the Pi's aarch64 the
+  cast saturates differently — either way it must never be sent.)
+
+No duplicated samples by construction: the plugin emits exactly one
+DISTANCE_SENSOR per Range message, and the driver publishes one Range per ping.
+
+### Parameters for the human to set on the vehicle (document only)
+
+RNGFND1_TYPE 10 (reboot required) · RNGFND1_ORIENT 25 · RNGFND1_MIN_CM 10 ·
+RNGFND1_MAX_CM 12000 · RNGFND_SQ_MIN leave at default. Differences from
+sub-remora.parm are deliberate (that block is the SITL analog draft: TYPE 1,
+PIN 0, SCALING 12.12, MAX_CM 3000; the SITL SURFTRAK run already overrides it
+to TYPE 10 via `sitl_runner.py:40-43`). Full table with reasons:
+`remora-v1-firmware/docs/ardusub_rangefinder.md`.
+
+### T2 (bench, real sensor) — pending hardware access
+
+The FCU (10.0.5.52) and companion (10.0.5.51) answer ping from the build
+machine, but SSH to the companion is refused for this machine's key, so the
+deployed rotv-mavros service could not be inspected or restarted from here.
+T2 steps are written out in docs/ardusub_rangefinder.md.
+
+### Blocked on
+
+- SSH access to the companion Pi for this machine (or the human runs the
+  deployment steps): attach `mavros_distance_sensor.yaml` to the rotv-mavros
+  service (`systemctl cat rotv-mavros` decides how — see the doc), rebuild the
+  package on the Pi (first aarch64 build), run T2.
+- Physical confirmation the ISA500 is mounted looking straight down.
+- The Pi's old MQTT app's systemd unit name (must stay disabled; it holds the
+  sensor's serial port).
+- Optional sensor-settings decision: raise ping rate to 10 Hz
+  (`rates_ms.ping: 100`) — halves dropout/reacquisition lag but needs
+  `settings.max_range_m` cut (120 m needs ~160 ms two-way at 1500 m/s, which
+  does not fit a 100 ms ping). 5 Hz is proven and meets the ≥ 5 Hz requirement.
