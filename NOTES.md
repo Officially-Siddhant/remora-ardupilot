@@ -207,3 +207,25 @@ open question 8 promoted (faster RBR rate + measured sensor latency).
 
 SITL A/B study of EK3_HGT_DELAY compensation: runner grew `--ekf-hgt-delay-ms`; results
 to be recorded in remora-v1-firmware/test/sitl/REPORT.md.
+
+## 2026-12-21 — EK3_HGT_DELAY A/B study results (SITL, 2→3 m step profile)
+
+Six runs, 5x speedup, acceptance target ±0.25 m over the final 60 s hold. Full
+write-up for reviewers: remora-v1-firmware/test/sitl/REPORT.md.
+
+| Lag | EK3_HGT_DELAY | Held depth | Verdict |
+|---|---|---|---|
+| none | 60 (default) | 2.79-2.99 m | PASS |
+| 250 ms | 60 | 2.79-3.02 m | PASS |
+| 250 ms | 250 | 2.73-2.96 m | marginal FAIL (5/2753 samples 2 cm under the floor; amplitude = baseline, centred 5 cm low) |
+| 500 ms | 60 | 2.35-3.41 m | FAIL (±0.5 m lag oscillation) |
+| 500 ms | 500 | 2.92-3.14 m | PASS — tightest hold of the set |
+| 500 ms @ 1.5 m target | 500 | 1.45-1.71 m | PASS — the exact scenario that diverged to the surface on 12-19 |
+
+Conclusions: unmodelled depth latency was the only real threat found, and
+EK3_HGT_DELAY set to the true sensor latency recovers near-baseline performance at
+both 3 m and 1.5 m. Confirms Task 6 design rule 7 and the Task 11 must-pin row.
+Residual observation: every run centres 0-13 cm shallow of target — absolute-band
+verdicts clip when a stable trace sits low; look at steady-state offset separately.
+Action for the vehicle: measure the RBR end-to-end latency (don't guess) and pin
+EK3_HGT_DELAY to it.
