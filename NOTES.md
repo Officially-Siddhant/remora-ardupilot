@@ -229,3 +229,21 @@ Residual observation: every run centres 0-13 cm shallow of target — absolute-b
 verdicts clip when a stable trace sits low; look at steady-state offset separately.
 Action for the vehicle: measure the RBR end-to-end latency (don't guess) and pin
 EK3_HGT_DELAY to it.
+
+## 2026-12-21 — Experiment 1b: inside the EKF (truth vs sensor vs belief)
+
+New tool: remora-v1-firmware/test/sitl/ekf_panel.py parses a run's dataflash log
+and overlays SIM.Alt (truth), BARO.Alt (delayed sensor) and XKF1.PD (EKF belief).
+Run on both 500 ms runs (results/ekf_panel_500ms.png):
+
+- Uncompensated: belief RMS vs truth 0.59 m — WORSE than the raw sensor (0.32 m).
+  The EKF fuses each 500 ms-old sample as current, drags the estimate away from the
+  IMU, and the belief trace is a smoothed/lagged/offset shadow in which the vehicle's
+  own limit cycle is barely visible. The controller cannot damp an oscillation it
+  cannot see — that is the divergence mechanism.
+- Compensated (EK3_HGT_DELAY 500): belief RMS 0.15 m ≈ sensor noise floor (0.14 m),
+  belief sits on truth despite the sensor being equally delayed.
+- Caveat recorded in REPORT.md: part of the RMS gap is the compensated vehicle
+  moving less; the mechanism evidence is the shape of the uncompensated belief trace.
+- The ~0.1 m steady-state shallow offset from experiment 1 is real (visible in
+  truth), not an estimation artifact. Separate look later.
