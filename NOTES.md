@@ -444,3 +444,24 @@ Task 4 fully closed including hardening. Next: Task 5.
   (deferred_work.md item 10) — at 53 deg a pure pitch would alias ~0.8x into
   roll. Heading leg is scoreable before alignment: yaw offset is constant and
   already zeroed, so a slow level 360-deg turn is valid now.
+
+## 2026-12-22 — Task 6 route evaluated: new AP_Baro backend (option 2) confirmed
+
+- Verified on remora-4.5.7: no AP_Baro_MAVLink.cpp exists; HIL_SENSOR unhandled
+  (AP_Baro_HIL.cpp is atmosphere maths only); SCALED_PRESSURE appears outbound
+  only (GCS_Common.cpp:984). A new backend is the route.
+- Mechanism proven in-tree: system.cpp:127-135 scans for BARO_TYPE_WATER at
+  boot; KellerLD/MS5611-Bar30/SITL already set it. Best templates:
+  AP_Baro_ExternalAHRS (push shape, 35 lines) + AP_Baro_MSP's frontend fan-out
+  (AP_Baro.cpp:1094) for a new handle_scaled_pressure().
+- Touch points = 3 commits as the brief's scope warning predicted: backend +
+  inbound handler case in GCS_MAVLINK_Sub::handle_message (none exists for
+  SCALED_PRESSURE), surface-pressure guards (AP_Baro.cpp:923-926 silent reset,
+  sensors.cpp:8-11 recalibrate-on-positive-alt), registration/enable.
+- FINDING: BARO_TIMEOUT_MS = 500 ms (AP_Baro_Backend.cpp:24) equals the RBR's
+  2 Hz period — with one-push-per-sample (design rule 7) health will flap on
+  any jitter. Open question 8 (RBR at 4-8 Hz) is now near-prerequisite for
+  Task 6; alternative is a small timeout patch for the water instance.
+- Float check (req 6): SCALED_PRESSURE press_abs float32 hPa resolves ~6 Pa at
+  600 bar (~0.6 mm water) — adequate. Companion side: mavros cannot send
+  SCALED_PRESSURE; forwarder speaks MAVLink directly (pymavlink or mavlink2rest).
