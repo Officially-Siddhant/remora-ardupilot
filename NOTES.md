@@ -382,3 +382,32 @@ T2 steps are written out in docs/ardusub_rangefinder.md.
   (`rates_ms.ping: 100`) — halves dropout/reacquisition lag but needs
   `settings.max_range_m` cut (120 m needs ~160 ms two-way at 1500 m/s, which
   does not fit a 100 ms ping). 5 Hz is proven and meets the ≥ 5 Hz requirement.
+
+## 2026-12-21 — Task 4 T2 complete: ISA500 → ArduSub live on hardware
+
+Chain proven end-to-end on the bench: ISA500 (FTDI serial /dev/ttyUSB0, 115200) →
+isa500_altimeter_node (pixi env) → /remora/rotv/altimeter/range 5.0 Hz →
+mavros distance_sensor plugin (system ROS; discovery between the two ROS worlds
+works — an early "publisher count 0" was only the stale ros2 CLI daemon) →
+DISTANCE_SENSOR → ArduSub RNGFND1. FCU RANGEFINDER tracked 1.24-1.25 m (bench echo).
+
+Facts and measurements:
+- Params verified via mavlink2rest PARAM_REQUEST_READ: RNGFND1_TYPE 10,
+  ORIENT 25, MIN_CM 10, MAX_CM 12000. (RNGFND1_* subparams only exist after
+  TYPE is set + reboot.)
+- Transport reality: the ZLAN/TCP path (192.168.1.204) is NOT wired; the sensor
+  is on the FTDI USB adapter (BG03R6J6). rotv_sensor_config.yaml isa500 transport
+  switched tcp→serial (RBR section untouched). remora needed dialout group.
+- DISTANCE_SENSOR min_distance arrives as 69 cm (device EEPROM min range 0.69 m,
+  apply_settings_on_start false) — stricter bound wins over RNGFND1_MIN_CM 10;
+  fine for bottom tracking, recorded.
+- True-outage dropout (whole chain killed, parents first): FCU rangefinder zeroed
+  2.05 s after kill issued (ArduSub driver timeout 500 ms + transport/stream lag).
+- Reacquisition: 10.0 s from launch command to valid range at FCU (pixi/launch
+  startup dominates; sensor discovery+connect is ~0.2 s).
+- Node self-heals via launch-file respawn in ~1 s if only the binary dies.
+- Open: ISA500 reports "hardware faults: cpu load" at every connect (ranging
+  unaffected); suspect requested output load. See
+  remora-v1-firmware/observations/2026-12-21_duplicate-isa500-nodes.md — that file
+  also records the duplicate-node incident (respawn + self-matching pkill + hung
+  ssh) and the prevention rules. Recommend: run the node as a systemd service.
