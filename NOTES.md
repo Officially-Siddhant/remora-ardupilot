@@ -411,3 +411,19 @@ Facts and measurements:
   remora-v1-firmware/observations/2026-12-21_duplicate-isa500-nodes.md — that file
   also records the duplicate-node incident (respawn + self-matching pkill + hung
   ssh) and the prevention rules. Recommend: run the node as a systemd service.
+
+## 2026-12-22 — ISA500 hardened: rotv-isa500.service accepted (3 of 4 tests)
+
+Unit: rotv-companion/systemd/rotv-isa500.service (commit b646b45 in
+remora-v1-firmware). SIGINT stop, infinite retry @15 s (deliberate — no GCS
+remote-restart path yet), launch-respawn kept as the fast node-level healer.
+Acceptance on hardware:
+- Lifecycle: active, 1 node, NRestarts 0, FCU tracking.
+- Kill-under-service: FCU zeroed 1.05 s; recovered 9.0 s via launch respawn;
+  systemd untouched (correct layer); no duplicates.
+- Tidy stop: SIGINT → node released the sensor cleanly → Stopped in 1 s, zero
+  orphans (the 12-21 orphan failure is structurally closed). Warm restart
+  reconnected in ~1 s.
+- Deferred: sensor-unplug test (deferred_work.md item 9) + eight GCS-facing
+  items with triggers (docs/deferred_work.md, commit 7f8210f).
+Task 4 fully closed including hardening. Next: Task 5.
