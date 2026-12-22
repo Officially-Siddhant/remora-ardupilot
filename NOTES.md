@@ -427,3 +427,20 @@ Acceptance on hardware:
 - Deferred: sensor-unplug test (deferred_work.md item 9) + eight GCS-facing
   items with triggers (docs/deferred_work.md, commit 7f8210f).
 Task 4 fully closed including hardening. Next: Task 5.
+
+## 2026-12-22 — Task 5: comparison node live, plumbing pass, misalignment measured
+
+- Built the attitude gate as a topic (user request: GCS logs it for free via the
+  generic flattener): remora_msgs/AttitudeCompare + attitude_compare_node in
+  remora_rotv_bringup, /remora/rotv/attitude_compare at 5 Hz, raw + startup-
+  zeroed deltas, per-source age fields (remora-v1-firmware 5b902b1).
+- Accel + compass calibration done by the human. Plumbing check on the Pi PASSED
+  (echo must run inside the pixi env — custom msg type invisible to apt ROS):
+  nav_age 0.049 s / isa_age 0.053 s, offset locked, zeroed deltas at rest
+  0.03/0.20/0.46 deg = comparison noise floor.
+- Mounting misalignment quantified from the raw deltas: ~53 deg pure yaw
+  (roll/pitch deltas ~1 deg, heading delta 53.1 deg; ISA pitch -1.4 deg so no
+  gimbal-lock concern). Roll/pitch legs of the gate need alignment first
+  (deferred_work.md item 10) — at 53 deg a pure pitch would alias ~0.8x into
+  roll. Heading leg is scoreable before alignment: yaw offset is constant and
+  already zeroed, so a slow level 360-deg turn is valid now.
